@@ -9,7 +9,11 @@ from codex_hermes_bridge.config import BridgePaths
 
 class SessionCheckpointTests(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory()
+        # Durable checkpoints deliberately reject system temp directories.
+        self.temporary = tempfile.TemporaryDirectory(
+            prefix=".bridge-checkpoint-test-",
+            dir=Path.cwd(),
+        )
         root = Path(self.temporary.name)
         self.project = root / "project"
         self.project.mkdir()
