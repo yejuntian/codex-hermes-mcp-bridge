@@ -1,26 +1,25 @@
-# Architecture
+# 架构说明
 
 ```text
-Codex desktop / CLI / IDE
+Codex 桌面端 / CLI / IDE
   |
-  +-- stdio MCP: codex-hermes-core (required=false)
-  |     +-- bridge memory, checkpoints, proposals, approved Skills (read/write)
-  |     +-- Hermes memory, sessions, Skills (read-only)
+  +-- stdio MCP: codex-hermes-core（required=false）
+  |     +-- bridge 记忆、Checkpoint、提案、已批准 Skill（读写）
+  |     +-- Hermes 记忆、会话、Skill（只读）
   |
-  +-- stdio MCP: codex-hermes-tools (required=false, prompt approval)
-        +-- runtime discovery of selected Hermes tools
-        +-- compatibility failure returns adapter status only
+  +-- stdio MCP: codex-hermes-tools（required=false，调用前审批）
+        +-- 运行时发现允许暴露的 Hermes 工具
+        +-- 不兼容时仅返回适配器状态
 ```
 
-The core server does not import Hermes Python modules. It accesses explicit
-files with bounded reads, opens the session database with SQLite `mode=ro` and
-`PRAGMA query_only`, and writes only bridge-owned data with atomic replacement.
+核心服务不导入 Hermes Python 内部模块。它只对明确的数据文件执行有限读取，以
+SQLite `mode=ro` 和 `PRAGMA query_only` 打开会话数据库，并通过原子替换只写入
+bridge-owned 数据。
 
-The optional adapter is the only runtime coupling. It discovers tool schemas
-from the installed Hermes runtime instead of copying schemas. Missing modules
-or tools are handled as a compatibility result, not by patching Hermes.
+可选适配器是唯一的运行时耦合点。它从已安装的 Hermes 运行时动态发现工具结构，
+而不是复制并固化工具定义。模块或工具缺失时会返回兼容性结果，不会通过修改 Hermes
+源码来修补。
 
-Codex configuration is additive and enclosed by ownership markers. Updating or
-uninstalling the bridge replaces/removes only that marked block. Both MCP
-servers set `required=false`, so a bridge failure cannot block native Codex
-startup.
+Codex 配置采用增量写入，并由所有权标记包围。更新或卸载桥接层时，只替换或删除该
+配置块。两个 MCP 服务均设置 `required=false`，因此桥接故障不会阻止 Codex 原生
+功能启动。
